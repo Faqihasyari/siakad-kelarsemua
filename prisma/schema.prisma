@@ -1,0 +1,459 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// Enum (DATABASE.md bagian 3)
+// =============================================================================
+
+enum SubscriptionStatus {
+  trial
+  active
+  suspended
+  expired
+}
+
+enum UserRole {
+  super_admin
+  school_admin
+  treasurer
+  teacher
+}
+
+enum StudentStatus {
+  active
+  graduated
+  inactive
+}
+
+enum BillingCycle {
+  monthly
+  one_time
+}
+
+enum InvoiceStatus {
+  unpaid
+  partial
+  paid
+  void
+}
+
+enum PaymentMethod {
+  cash
+  transfer
+  gateway
+}
+
+enum PaymentSource {
+  manual
+  gateway
+}
+
+enum PaymentTxStatus {
+  pending
+  paid
+  failed
+  expired
+}
+
+enum AttendanceStatus {
+  present
+  sick
+  permit
+  absent
+}
+
+enum AssessmentType {
+  assignment
+  quiz
+  exam
+}
+
+enum IntegrationMode {
+  sandbox
+  production
+}
+
+enum WaMessageType {
+  attendance
+  grades
+  invoice_reminder
+}
+
+enum WaChannel {
+  gateway
+  wa_me
+}
+
+enum WaStatus {
+  queued
+  sent
+  delivered
+  failed
+  link_generated
+  manual_sent
+}
+
+// =============================================================================
+// Induk Tenant & Pengguna
+// =============================================================================
+
+model School {
+  id                 String             @id @default(uuid()) @db.Uuid
+  name               String
+  slug               String             @unique
+  address            String?
+  phone              String?
+  subscriptionStatus SubscriptionStatus @default(trial) @map("subscription_status")
+  maxStudents        Int                @default(500) @map("max_students")
+  featureFlags       Json               @default("{\"whatsapp_notification\":false,\"online_payment_gateway\":false,\"tahfidz_module\":false,\"ppdb_online\":false}") @map("feature_flags")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  users               User[]
+  academicYears       AcademicYear[]
+  classes             Class[]
+  students            Student[]
+  subjects            Subject[]
+  feeTypes            FeeType[]
+  invoices            Invoice[]
+  payments            Payment[]
+  paymentTransactions PaymentTransaction[]
+  attendances         Attendance[]
+  grades              Grade[]
+  waLogs              WaLog[]
+  auditLogs           AuditLog[]
+
+  @@map("schools")
+}
+
+model User {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String?  @map("school_id") @db.Uuid
+  authUserId String   @unique @map("auth_user_id")
+  name       String
+  email      String   @unique
+  role       UserRole
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  school              School?      @relation(fields: [schoolId], references: [id])
+  homeroomClasses     Class[]      @relation("HomeroomTeacher")
+  recordedPayments    Payment[]    @relation("PaymentRecorder")
+  recordedAttendances Attendance[] @relation("AttendanceRecorder")
+  recordedGrades      Grade[]      @relation("GradeRecorder")
+  sentWaLogs          WaLog[]      @relation("WaSender")
+  auditLogs           AuditLog[]   @relation("AuditActor")
+
+  @@index([schoolId])
+  @@map("users")
+}
+
+// =============================================================================
+// Master Data Akademik (semua memakai school_id + composite FK)
+// =============================================================================
+
+model AcademicYear {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @map("school_id") @db.Uuid
+  name      String
+  isActive  Boolean  @default(false) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  school  School  @relation(fields: [schoolId], references: [id])
+  classes Class[]
+  grades  Grade[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, name])
+  @@index([schoolId])
+  @@map("academic_years")
+  // Partial unique index (school_id) WHERE is_active = true ditambahkan di SQL migrasi
+}
+
+model Class {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @map("school_id") @db.Uuid
+  academicYearId    String   @map("academic_year_id") @db.Uuid
+  name              String
+  homeroomTeacherId String?  @map("homeroom_teacher_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  school          School       @relation(fields: [schoolId], references: [id])
+  academicYear    AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  homeroomTeacher User?        @relation("HomeroomTeacher", fields: [homeroomTeacherId], references: [id])
+  students        Student[]
+  attendances     Attendance[]
+  grades          Grade[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, academicYearId, name])
+  @@index([schoolId])
+  @@map("classes")
+}
+
+model Student {
+  id             String        @id @default(uuid()) @db.Uuid
+  schoolId       String        @map("school_id") @db.Uuid
+  classId        String        @map("class_id") @db.Uuid
+  nis            String
+  fullName       String        @map("full_name")
+  parentName     String?       @map("parent_name")
+  parentWaNumber String?       @map("parent_wa_number") // ternormalisasi: 62xxxxxxxxxx
+  status         StudentStatus @default(active)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  school      School       @relation(fields: [schoolId], references: [id])
+  class       Class        @relation(fields: [schoolId, classId], references: [schoolId, id])
+  invoices    Invoice[]
+  attendances Attendance[]
+  grades      Grade[]
+  waLogs      WaLog[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, nis])
+  @@index([schoolId, classId])
+  @@index([schoolId, status])
+  @@map("students")
+}
+
+model Subject {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @map("school_id") @db.Uuid
+  name      String
+  code      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  school School  @relation(fields: [schoolId], references: [id])
+  grades Grade[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, name])
+  @@index([schoolId])
+  @@map("subjects")
+}
+
+// =============================================================================
+// Keuangan & Tagihan SPP
+// =============================================================================
+
+model FeeType {
+  id            String       @id @default(uuid()) @db.Uuid
+  schoolId      String       @map("school_id") @db.Uuid
+  name          String
+  defaultAmount Int          @map("default_amount")
+  billingCycle  BillingCycle @map("billing_cycle")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  school   School    @relation(fields: [schoolId], references: [id])
+  invoices Invoice[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, name])
+  @@index([schoolId])
+  @@map("fee_types")
+}
+
+model Invoice {
+  id            String        @id @default(uuid()) @db.Uuid
+  schoolId      String        @map("school_id") @db.Uuid
+  studentId     String        @map("student_id") @db.Uuid
+  feeTypeId     String        @map("fee_type_id") @db.Uuid
+  invoiceNumber String        @map("invoice_number")
+  periodMonth   DateTime?     @map("period_month") @db.Date
+  amount        Int
+  paidAmount    Int           @default(0) @map("paid_amount")
+  dueDate       DateTime?     @map("due_date") @db.Date
+  status        InvoiceStatus @default(unpaid)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  school              School               @relation(fields: [schoolId], references: [id])
+  student             Student              @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  feeType             FeeType              @relation(fields: [schoolId, feeTypeId], references: [schoolId, id])
+  payments            Payment[]
+  paymentTransactions PaymentTransaction[]
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, invoiceNumber])
+  @@unique([schoolId, studentId, feeTypeId, periodMonth])
+  @@index([schoolId, status])
+  @@index([schoolId, studentId])
+  @@index([schoolId, periodMonth])
+  @@map("invoices")
+  // CHECK (paid_amount <= amount) ditambahkan di SQL migrasi
+}
+
+model Payment {
+  id                   String        @id @default(uuid()) @db.Uuid
+  schoolId             String        @map("school_id") @db.Uuid
+  invoiceId            String        @map("invoice_id") @db.Uuid
+  amount               Int
+  paymentMethod        PaymentMethod @map("payment_method")
+  source               PaymentSource @default(manual)
+  paymentTransactionId String?       @map("payment_transaction_id") @db.Uuid
+  paidAt               DateTime      @default(now()) @map("paid_at") @db.Timestamptz
+  recordedBy           String?       @map("recorded_by") @db.Uuid
+  notes                String?
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  school             School              @relation(fields: [schoolId], references: [id])
+  invoice            Invoice             @relation(fields: [schoolId, invoiceId], references: [schoolId, id])
+  paymentTransaction PaymentTransaction? @relation(fields: [schoolId, paymentTransactionId], references: [schoolId, id])
+  recorder           User?               @relation("PaymentRecorder", fields: [recordedBy], references: [id])
+
+  @@unique([schoolId, id])
+  @@index([schoolId, invoiceId])
+  @@index([schoolId, paidAt])
+  @@map("payments")
+}
+
+model PaymentTransaction {
+  id         String          @id @default(uuid()) @db.Uuid
+  schoolId   String          @map("school_id") @db.Uuid
+  invoiceId  String          @map("invoice_id") @db.Uuid
+  provider   String
+  mode       IntegrationMode
+  externalId String          @map("external_id")
+  amount     Int
+  status     PaymentTxStatus @default(pending)
+  paymentUrl String?         @map("payment_url")
+  expiresAt  DateTime?       @map("expires_at") @db.Timestamptz
+  paidAt     DateTime?       @map("paid_at") @db.Timestamptz
+  rawPayload Json?           @map("raw_payload")
+  createdBy  String          @map("created_by") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  school   School    @relation(fields: [schoolId], references: [id])
+  invoice  Invoice   @relation(fields: [schoolId, invoiceId], references: [schoolId, id])
+  payments Payment[]
+
+  @@unique([schoolId, id])
+  @@unique([provider, mode, externalId])
+  @@index([schoolId, invoiceId])
+  @@index([schoolId, status])
+  @@map("payment_transactions")
+}
+
+// =============================================================================
+// Absensi, Nilai & WhatsApp Logs
+// =============================================================================
+
+model Attendance {
+  id         String           @id @default(uuid()) @db.Uuid
+  schoolId   String           @map("school_id") @db.Uuid
+  studentId  String           @map("student_id") @db.Uuid
+  classId    String           @map("class_id") @db.Uuid
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  notes      String?
+  recordedBy String           @map("recorded_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  school   School  @relation(fields: [schoolId], references: [id])
+  student  Student @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  class    Class   @relation(fields: [schoolId, classId], references: [schoolId, id])
+  recorder User    @relation("AttendanceRecorder", fields: [recordedBy], references: [id])
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, studentId, date])
+  @@index([schoolId, classId, date])
+  @@map("attendances")
+}
+
+model Grade {
+  id             String         @id @default(uuid()) @db.Uuid
+  schoolId       String         @map("school_id") @db.Uuid
+  studentId      String         @map("student_id") @db.Uuid
+  classId        String         @map("class_id") @db.Uuid
+  subjectId      String         @map("subject_id") @db.Uuid
+  academicYearId String         @map("academic_year_id") @db.Uuid
+  assessmentType AssessmentType @map("assessment_type")
+  title          String
+  score          Decimal        @db.Decimal(5, 2)
+  maxScore       Decimal        @default(100) @map("max_score") @db.Decimal(5, 2)
+  semester       Int            @db.SmallInt
+  assessedAt     DateTime       @map("assessed_at") @db.Date
+  notes          String?
+  recordedBy     String         @map("recorded_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  school       School       @relation(fields: [schoolId], references: [id])
+  student      Student      @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  subject      Subject      @relation(fields: [schoolId, subjectId], references: [schoolId, id])
+  class        Class        @relation(fields: [schoolId, classId], references: [schoolId, id])
+  academicYear AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id])
+  recorder     User         @relation("GradeRecorder", fields: [recordedBy], references: [id])
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, studentId, subjectId, assessmentType, title, assessedAt])
+  @@index([schoolId, classId, subjectId, assessedAt])
+  @@index([schoolId, studentId, academicYearId])
+  @@map("grades")
+  // CHECK (score >= 0 AND score <= max_score) dan (semester IN (1,2)) ditambahkan di SQL migrasi
+}
+
+model WaLog {
+  id                String          @id @default(uuid()) @db.Uuid
+  schoolId          String          @map("school_id") @db.Uuid
+  studentId         String          @map("student_id") @db.Uuid
+  messageType       WaMessageType   @map("message_type")
+  referenceDate     DateTime?       @map("reference_date") @db.Date
+  recipientNumber   String          @map("recipient_number")
+  messageBody       String          @map("message_body")
+  channel           WaChannel
+  provider          String
+  mode              IntegrationMode
+  status            WaStatus
+  providerMessageId String?         @map("provider_message_id")
+  errorMessage      String?         @map("error_message")
+  sentBy            String          @map("sent_by") @db.Uuid
+  sentAt            DateTime?       @map("sent_at") @db.Timestamptz
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  school  School  @relation(fields: [schoolId], references: [id])
+  student Student @relation(fields: [schoolId, studentId], references: [schoolId, id])
+  sender  User    @relation("WaSender", fields: [sentBy], references: [id])
+
+  @@unique([schoolId, id])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([schoolId, studentId, messageType, referenceDate])
+  @@index([schoolId, status])
+  @@map("wa_logs")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  schoolId    String?  @map("school_id") @db.Uuid
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String   @map("entity_id")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  school School? @relation(fields: [schoolId], references: [id])
+  actor  User    @relation("AuditActor", fields: [actorUserId], references: [id])
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}
