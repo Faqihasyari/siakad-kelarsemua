@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/* Tokens · Light (sumber: DESIGN_SYSTEM.md / ui-design-mvp.figcraft) */
+@theme static {
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-subtle: #f8fafc;
+  --color-default: #e2e8f0;
+  --color-text-primary: #0f172a;
+  --color-secondary: #475569;
+  --color-brand-primary: #2563eb;
+  --color-soft: #eff6ff;
+  --color-chart: #60a5fa;
+  --color-chartsoft: #dbeafe;
+  --color-successbg: #dcfce7;
+  --color-successtext: #166534;
+  --color-warningbg: #fef3c7;
+  --color-warningtext: #92400e;
+  --color-infobg: #e0f2fe;
+  --color-infotext: #075985;
+  --color-dangerbg: #fee2e2;
+  --color-dangertext: #991b1b;
+  --color-neutralbg: #f1f5f9;
+  --color-neutraltext: #334155;
+
+  /* Radius & Font Tokens */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-control: 0.5rem; /* 8px */
+  --radius-panel: 0.75rem;  /* 12px */
+  --radius-card: 1rem;      /* 16px */
+}
+
+/* Mapping token shadcn/ui (Light Mode MVP saja) */
+:root {
+  --background: #f4f6f9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #eff6ff;
+  --secondary-foreground: #2563eb;
+  --muted: #f8fafc;
+  --muted-foreground: #475569;
+  --accent: #eff6ff;
+  --accent-foreground: #2563eb;
+  --destructive: #fee2e2;
+  --destructive-foreground: #991b1b;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2563eb;
+  --radius: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary-fg: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion halus UI Polish (ENERGY 1 / RHYTHM 2 / MOTION 1: 150-240ms) */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-pop {
+  animation: modalPopIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-slide {
+  animation: drawerSlideIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-backdrop-fade {
+  animation: backdropFadeIn 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-up,
+  .animate-modal-pop,
+  .animate-drawer-slide,
+  .animate-backdrop-fade {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
