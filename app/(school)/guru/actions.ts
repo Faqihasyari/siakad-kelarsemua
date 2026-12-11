@@ -121,8 +121,8 @@ export async function dispatchTeacherWaBatchAction(input: {
     revalidatePath("/guru");
 
     const modeLabel = input.preferFallbackWaMe
-      ? "tautan wa.me disiapkan"
-      : "diproses ke WA Gateway (Sandbox/Mock)";
+      ? "tautan WhatsApp (wa.me) disiapkan"
+      : "berhasil dikirim melalui WhatsApp";
 
     return {
       ok: res.sentCount > 0,

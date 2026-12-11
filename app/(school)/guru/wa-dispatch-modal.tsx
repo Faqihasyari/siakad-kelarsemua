@@ -3,7 +3,6 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ExternalLink, Send, X } from "lucide-react";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type PreparedWaRecipient } from "@/lib/teacher/schemas";
@@ -22,7 +21,6 @@ interface WaDispatchModalProps {
   classId: string;
   referenceDate: string | null;
   whatsappGatewayEnabled: boolean;
-  sandboxMode: boolean;
   initialRecipients: PreparedWaRecipient[];
   onDoneFeedback: (msg: string, ok: boolean) => void;
 }
@@ -36,7 +34,6 @@ export function WaDispatchModal({
   classId,
   referenceDate,
   whatsappGatewayEnabled,
-  sandboxMode,
   initialRecipients,
   onDoneFeedback,
 }: WaDispatchModalProps) {
@@ -135,8 +132,6 @@ export function WaDispatchModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-          {sandboxMode ? <SandboxBanner compact /> : null}
-
           {!whatsappGatewayEnabled ? (
             <div className="rounded-[12px] border border-default bg-infobg px-4 py-3 text-xs text-infotext">
               WA Gateway belum diaktifkan untuk sekolah ini. Anda tetap dapat menggunakan jalur gratis{" "}
@@ -170,7 +165,7 @@ export function WaDispatchModal({
                         <p className="text-secondary">
                           {item.channel === "wa_me"
                             ? "Link wa.me siap dibuka"
-                            : "Terkirim simulasi sandbox"}
+                            : "Pesan WhatsApp berhasil dikirim"}
                         </p>
                       )}
                     </div>
@@ -315,7 +310,7 @@ export function WaDispatchModal({
                 onClick={() => handleDispatch(false)}
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                {isSending ? "Mengirim..." : "Kirim WA Gateway (Sandbox)"}
+                {isSending ? "Mengirim..." : "Kirim WhatsApp"}
               </Button>
             ) : null}
           </div>

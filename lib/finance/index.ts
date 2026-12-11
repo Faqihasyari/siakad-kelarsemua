@@ -198,7 +198,7 @@ export async function getBendaharaDashboardData(
     ]);
 
   return {
-    schoolName: schoolInfo?.name ?? "Sekolah Demo",
+    schoolName: schoolInfo?.name ?? "Sekolah",
     onlinePaymentEnabled: Boolean(
       schoolInfo?.featureFlags.online_payment_gateway
     ),

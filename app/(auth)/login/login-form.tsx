@@ -4,8 +4,6 @@ import { useActionState, useRef, useState } from "react";
 import Image from "next/image";
 import { BookOpenCheck, Landmark, ShieldCheck, Users } from "lucide-react";
 import { loginAction, type LoginActionState } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -93,13 +91,6 @@ export function LoginForm({ sandboxMode, initialError = null }: LoginFormProps) 
     <main className="grid min-h-screen bg-canvas lg:grid-cols-12">
       {/* Kolom Kiri: Form Login Bersih (Mobile-First & Desktop Split) */}
       <section className="flex flex-col items-center justify-center px-4 py-6 sm:px-8 lg:col-span-5 lg:px-10">
-        {sandboxMode ? (
-          <div className="mb-4 w-full max-w-[440px]">
-            <SandboxBanner compact={false} className="hidden md:flex" />
-            <SandboxBanner compact={true} className="flex md:hidden" />
-          </div>
-        ) : null}
-
         <Card className="animate-fade-slide-up w-full max-w-[440px] border border-default bg-surface p-5 shadow-[0_4px_16px_rgba(15,23,42,0.08)] md:p-7">
           <div className="flex flex-col gap-5">
             {/* Header Merek Sekolah */}
@@ -131,12 +122,6 @@ export function LoginForm({ sandboxMode, initialError = null }: LoginFormProps) 
                 </p>
               </div>
             </div>
-
-            {sandboxMode ? (
-              <div>
-                <Badge variant="sandbox">MODE SANDBOX • DATA DEMO</Badge>
-              </div>
-            ) : null}
 
             <form action={formAction} className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">

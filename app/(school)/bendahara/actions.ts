@@ -188,14 +188,14 @@ export async function createPaymentLinkAction(
     revalidatePath("/bendahara");
     return {
       ok: true,
-      message: "Link pembayaran sandbox siap digunakan.",
+      message: "Link pembayaran siap digunakan.",
       paymentUrl: tx.paymentUrl ?? undefined,
       externalId: tx.externalId,
     };
   } catch (err) {
     return {
       ok: false,
-      message: getFriendlyError(err, "Gagal membuat link pembayaran sandbox."),
+      message: getFriendlyError(err, "Gagal membuat link pembayaran."),
     };
   }
 }
@@ -214,7 +214,7 @@ export async function simulateSandboxWebhookAction(input: {
     if (!tx) {
       return {
         ok: false,
-        message: "Transaksi pembayaran sandbox tidak ditemukan.",
+        message: "Transaksi pembayaran tidak ditemukan.",
       };
     }
 
@@ -250,13 +250,13 @@ export async function simulateSandboxWebhookAction(input: {
       idempotentReplay: outcome.idempotentReplay,
       status: outcome.status,
       message: outcome.idempotentReplay
-        ? `Webhook diputar ulang secara idempoten (status akhir tetap: ${label}). Pembayaran tidak digandakan.`
-        : `Simulasi webhook '${label}' berhasil diproses dan tercatat.`,
+        ? `Status pembayaran '${label}' sudah tercatat sebelumnya. Pembayaran tidak digandakan.`
+        : `Status pembayaran '${label}' berhasil dikonfirmasi dan tercatat.`,
     };
   } catch (err) {
     return {
       ok: false,
-      message: getFriendlyError(err, "Gagal memproses simulasi webhook."),
+      message: getFriendlyError(err, "Gagal memproses konfirmasi pembayaran."),
     };
   }
 }

@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +51,6 @@ interface GuruClientProps {
   schoolName: string;
   teacherName: string;
   teacherEmail: string;
-  sandboxMode: boolean;
   data: TeacherWorkspaceData;
   initialProgress: ClassProgressOverview | null;
 }
@@ -94,7 +92,7 @@ const WA_STATUS_BADGE: Record<
   { label: string; variant: "success" | "warning" | "info" | "danger" | "neutral" }
 > = {
   queued: { label: "Antrean", variant: "neutral" },
-  sent: { label: "Terkirim (Sandbox)", variant: "success" },
+  sent: { label: "Terkirim", variant: "success" },
   delivered: { label: "Diterima", variant: "success" },
   failed: { label: "Gagal", variant: "danger" },
   link_generated: { label: "Link Dibuat", variant: "warning" },
@@ -105,7 +103,6 @@ export function GuruClient({
   schoolName,
   teacherName,
   teacherEmail,
-  sandboxMode,
   data,
   initialProgress,
 }: GuruClientProps) {
@@ -573,8 +570,6 @@ export function GuruClient({
       {/* Header Mobile-First */}
       <header className="sticky top-0 z-30 border-b border-default bg-surface px-4 py-3">
         <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
-          {sandboxMode ? <SandboxBanner compact /> : null}
-
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -723,11 +718,11 @@ export function GuruClient({
                     Status Saluran WhatsApp Sekolah:{" "}
                     {data.whatsappGatewayEnabled ? (
                       <span className="text-successtext">
-                        WA Gateway Aktif (Mode Sandbox) + Fallback wa.me
+                        WA Gateway Aktif + Tautan wa.me
                       </span>
                     ) : (
                       <span className="text-brand-primary">
-                        Fallback Gratis wa.me Siap Digunakan
+                        Tautan WhatsApp (wa.me) Siap Digunakan
                       </span>
                     )}
                   </p>
@@ -1275,7 +1270,7 @@ export function GuruClient({
                   className="h-11 rounded-[8px] border border-default bg-surface px-3 text-xs font-semibold text-text-primary"
                 >
                   <option value="all">Semua Status</option>
-                  <option value="sent">Terkirim (Sandbox)</option>
+                  <option value="sent">Terkirim</option>
                   <option value="link_generated">Link wa.me Dibuat</option>
                   <option value="manual_sent">Terkirim Manual</option>
                   <option value="failed">Gagal</option>
@@ -1475,7 +1470,6 @@ export function GuruClient({
           classId={selectedClassId}
           referenceDate={attendanceDate}
           whatsappGatewayEnabled={data.whatsappGatewayEnabled}
-          sandboxMode={sandboxMode}
           initialRecipients={preparedAttendanceRecipients}
           onDoneFeedback={(msg, ok) => setFeedback({ ok, message: msg })}
         />
@@ -1492,7 +1486,6 @@ export function GuruClient({
           classId={selectedClassId}
           referenceDate={null}
           whatsappGatewayEnabled={data.whatsappGatewayEnabled}
-          sandboxMode={sandboxMode}
           initialRecipients={preparedGradesRecipients}
           onDoneFeedback={(msg, ok) => setFeedback({ ok, message: msg })}
         />
@@ -1509,7 +1502,6 @@ export function GuruClient({
           classId={progressWaDraft.overview.classId}
           referenceDate={null}
           whatsappGatewayEnabled={data.whatsappGatewayEnabled}
-          sandboxMode={sandboxMode}
           initialRecipients={preparedProgressRecipients}
           onDoneFeedback={(msg, ok) => setFeedback({ ok, message: msg })}
         />

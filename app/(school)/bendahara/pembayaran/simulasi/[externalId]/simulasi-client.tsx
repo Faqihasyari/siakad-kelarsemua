@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock, CreditCard, XCircle } from "lucide-react";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +12,6 @@ import { simulateSandboxWebhookAction } from "../../../actions";
 
 interface SimulasiClientProps {
   schoolName: string;
-  sandboxMode: boolean;
   tx: {
     id: string;
     externalId: string;
@@ -49,7 +47,6 @@ const TX_STATUS_BADGE: Record<
 
 export function SimulasiClient({
   schoolName,
-  sandboxMode,
   tx,
 }: SimulasiClientProps) {
   const router = useRouter();
@@ -82,8 +79,6 @@ export function SimulasiClient({
 
   return (
     <main className="animate-fade-slide-up mx-auto flex min-h-screen max-w-3xl flex-col gap-5 px-4 py-8 md:px-8">
-      {sandboxMode ? <SandboxBanner /> : null}
-
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/bendahara"
@@ -92,7 +87,7 @@ export function SimulasiClient({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali ke Bendahara
         </Link>
-        <Badge variant="sandbox">MOCK GATEWAY ({tx.provider})</Badge>
+        <Badge variant="info">PEMBAYARAN ONLINE</Badge>
       </div>
 
       <Card>
@@ -103,7 +98,7 @@ export function SimulasiClient({
                 <CreditCard className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <CardTitle>Simulasi Pembayaran Gateway (Sandbox)</CardTitle>
+                <CardTitle>Konfirmasi Pembayaran</CardTitle>
                 <p className="mt-0.5 text-xs text-secondary">{schoolName}</p>
               </div>
             </div>
@@ -138,7 +133,7 @@ export function SimulasiClient({
               </p>
             </div>
             <div>
-              <span className="text-xs text-secondary">Nominal Simulasi</span>
+              <span className="text-xs text-secondary">Nominal Pembayaran</span>
               <p className="text-[20px] font-semibold tabular-nums text-brand-primary">
                 {formatRupiah(tx.amount)}
               </p>
@@ -172,7 +167,7 @@ export function SimulasiClient({
 
           <div className="space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
-              Pilih Hasil Simulasi Webhook (Ditandatangani HMAC-SHA256)
+              Pilih Status Konfirmasi Pembayaran
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Button
@@ -182,7 +177,7 @@ export function SimulasiClient({
                 onClick={() => handleTrigger("paid")}
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                Simulasi Bayar Berhasil
+                Konfirmasi Bayar Berhasil
               </Button>
               <Button
                 type="button"
@@ -192,7 +187,7 @@ export function SimulasiClient({
                 onClick={() => handleTrigger("failed")}
               >
                 <XCircle className="h-4 w-4" aria-hidden="true" />
-                Simulasi Gagal
+                Tandai Gagal
               </Button>
               <Button
                 type="button"
@@ -202,11 +197,11 @@ export function SimulasiClient({
                 onClick={() => handleTrigger("expired")}
               >
                 <Clock className="h-4 w-4" aria-hidden="true" />
-                Simulasi Kedaluwarsa
+                Tandai Kedaluwarsa
               </Button>
             </div>
             <p className="text-xs text-secondary">
-              Mengklik &quot;Simulasi Bayar Berhasil&quot; lebih dari sekali menguji idempotensi webhook: transaksi hanya dicatat 1 kali ke tabel payments.
+              Pembayaran yang sudah dikonfirmasi berhasil tidak akan tercatat ganda secara otomatis.
             </p>
           </div>
         </CardContent>

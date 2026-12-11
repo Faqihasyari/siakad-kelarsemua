@@ -24,7 +24,6 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,7 +51,6 @@ interface BendaharaClientProps {
   treasurerName: string;
   treasurerEmail: string;
   subscriptionStatus: string;
-  sandboxMode: boolean;
   data: BendaharaDashboardData;
 }
 
@@ -118,7 +116,6 @@ export function BendaharaClient({
   treasurerName,
   treasurerEmail,
   subscriptionStatus,
-  sandboxMode,
   data,
 }: BendaharaClientProps) {
   const router = useRouter();
@@ -469,8 +466,6 @@ export function BendaharaClient({
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 md:px-8 print:hidden">
-          {sandboxMode ? <SandboxBanner /> : null}
-
           {feedback ? (
             <div
               role="status"
@@ -585,7 +580,7 @@ export function BendaharaClient({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-secondary">
-                    Gabungan tunai, transfer bank, dan gateway sandbox
+                    Gabungan tunai, transfer bank, dan pembayaran online
                   </CardContent>
                 </Card>
               </div>
@@ -707,7 +702,7 @@ export function BendaharaClient({
                   <div>
                     <CardTitle>Aktivitas Pembayaran Terbaru</CardTitle>
                     <p className="mt-1 text-xs text-secondary">
-                      Transaksi terbaru dari kasir manual maupun webhook gateway sandbox
+                      Transaksi terbaru dari kasir maupun pembayaran online
                     </p>
                   </div>
                   <Button
@@ -774,7 +769,7 @@ export function BendaharaClient({
             </div>
           ) : null}
 
-          {/* TAB 2: Daftar Tagihan & Payment Sandbox (02A) */}
+          {/* TAB 2: Daftar Tagihan & Pembayaran (02A) */}
           {activeTab === "invoices" ? (
             <Card className="animate-fade-slide-up">
               <CardHeader className="space-y-4">
@@ -782,7 +777,7 @@ export function BendaharaClient({
                   <div>
                     <CardTitle>Daftar Tagihan Siswa & Pembayaran</CardTitle>
                     <p className="mt-1 text-xs text-secondary">
-                      Catat pembayaran tunai/transfer, buat link payment gateway sandbox, cetak kuitansi, atau batalkan tagihan
+                      Catat pembayaran tunai/transfer, buat link pembayaran online, cetak kuitansi, atau batalkan tagihan
                     </p>
                   </div>
                   <span className="text-xs tabular-nums text-secondary">
@@ -982,7 +977,7 @@ export function BendaharaClient({
                                           className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-soft px-2.5 text-xs font-semibold text-brand-primary hover:bg-chartsoft"
                                         >
                                           <ExternalLink className="h-3.5 w-3.5" />
-                                          Simulasi
+                                          Bayar Online
                                         </Link>
                                       ) : (
                                         <Button

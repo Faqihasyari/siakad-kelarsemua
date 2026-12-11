@@ -1,10 +1,8 @@
 import { logoutAction } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type TenantContext } from "@/lib/auth";
-import { isSandboxIntegrationActive } from "@/lib/env";
 
 interface RoleShellProps {
   ctx: TenantContext;
@@ -21,11 +19,8 @@ const ROLE_LABELS: Record<TenantContext["role"], string> = {
 };
 
 export function RoleShell({ ctx, title, subtitle, children }: RoleShellProps) {
-  const sandbox = isSandboxIntegrationActive();
-
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-5 px-4 py-6 md:px-8">
-      {sandbox ? <SandboxBanner /> : null}
 
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-default bg-surface p-5 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-1">

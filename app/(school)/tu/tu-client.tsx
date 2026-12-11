@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +35,6 @@ interface TuClientProps {
   adminName: string;
   adminEmail: string;
   subscriptionStatus: string;
-  sandboxMode: boolean;
   data: TuWorkspaceData;
 }
 
@@ -66,7 +64,6 @@ export function TuClient({
   adminName,
   adminEmail,
   subscriptionStatus,
-  sandboxMode,
   data,
 }: TuClientProps) {
   const router = useRouter();
@@ -322,8 +319,6 @@ export function TuClient({
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 md:px-8">
-          {sandboxMode ? <SandboxBanner /> : null}
-
           {feedback ? (
             <div
               role="status"

@@ -132,7 +132,7 @@ export async function getTeacherWorkspaceData(
 
   if (accessibleClassIds.length === 0) {
     return {
-      schoolName: schoolInfo?.name ?? "Sekolah Demo",
+      schoolName: schoolInfo?.name ?? "Sekolah",
       whatsappGatewayEnabled: Boolean(
         schoolInfo?.featureFlags.whatsapp_notification
       ),
@@ -225,7 +225,7 @@ export async function getTeacherWorkspaceData(
   }
 
   return {
-    schoolName: schoolInfo?.name ?? "Sekolah Demo",
+    schoolName: schoolInfo?.name ?? "Sekolah",
     whatsappGatewayEnabled: Boolean(
       schoolInfo?.featureFlags.whatsapp_notification
     ),
@@ -540,7 +540,7 @@ export async function getClassStudentsProgressService(
     classId: dataset.classId,
     className: dataset.className,
     academicYearName: dataset.academicYearName,
-    schoolName: schoolInfo?.name ?? "Sekolah Demo",
+    schoolName: schoolInfo?.name ?? "Sekolah",
     semester: input.semester,
     kkmThreshold: input.kkmThreshold,
     unggulThreshold: input.unggulThreshold,

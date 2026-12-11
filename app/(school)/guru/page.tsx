@@ -1,5 +1,4 @@
 import { requirePageRole } from "@/lib/auth";
-import { isSandboxIntegrationActive } from "@/lib/env";
 import {
   getClassStudentsProgressService,
   getTeacherWorkspaceData,
@@ -8,10 +7,7 @@ import { GuruClient } from "./guru-client";
 
 export default async function GuruPage() {
   const ctx = await requirePageRole(["teacher"]);
-  const [data, sandboxMode] = await Promise.all([
-    getTeacherWorkspaceData(ctx.schoolId!, ctx.userId, "teacher"),
-    Promise.resolve(isSandboxIntegrationActive()),
-  ]);
+  const data = await getTeacherWorkspaceData(ctx.schoolId!, ctx.userId, "teacher");
 
   const firstClassId = data.classes[0]?.id;
   const initialProgress = firstClassId
@@ -28,7 +24,6 @@ export default async function GuruPage() {
       schoolName={ctx.schoolName ?? data.schoolName}
       teacherName={ctx.name}
       teacherEmail={ctx.email}
-      sandboxMode={sandboxMode}
       data={data}
       initialProgress={initialProgress}
     />

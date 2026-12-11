@@ -1,5 +1,4 @@
 import { requirePageRole } from "@/lib/auth";
-import { isSandboxIntegrationActive } from "@/lib/env";
 import {
   listAuditLogsForSuperAdmin,
   listSchoolsForSuperAdmin,
@@ -18,7 +17,6 @@ export default async function SuperAdminPage() {
       initialSchools={schools}
       initialAuditLogs={auditLogs}
       adminEmail={ctx.email}
-      sandboxMode={isSandboxIntegrationActive()}
     />
   );
 }

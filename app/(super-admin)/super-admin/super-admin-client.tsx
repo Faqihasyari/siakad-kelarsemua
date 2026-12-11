@@ -4,7 +4,6 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { useRouter } from "next/navigation";
 import { type SubscriptionStatus } from "@prisma/client";
 import { logoutAction } from "@/app/(auth)/actions";
-import { SandboxBanner } from "@/components/sandbox-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +23,6 @@ interface SuperAdminClientProps {
   initialSchools: SuperAdminSchoolItem[];
   initialAuditLogs: SuperAdminAuditItem[];
   adminEmail: string;
-  sandboxMode: boolean;
 }
 
 type NavTab = "schools" | "subscriptions" | "audit";
@@ -48,12 +46,12 @@ const FLAG_ITEMS: Array<{
   {
     key: "whatsapp_notification",
     title: "WA Gateway (whatsapp_notification)",
-    description: "Sandbox aktif • fallback wa.me selalu tersedia",
+    description: "Notifikasi WA otomatis & tautan wa.me aktif",
   },
   {
     key: "online_payment_gateway",
     title: "Payment Gateway (online_payment_gateway)",
-    description: "Link bayar & simulasi webhook idempoten aktif",
+    description: "Tautan pembayaran online & verifikasi otomatis aktif",
   },
   {
     key: "tahfidz_module",
@@ -118,7 +116,6 @@ export function SuperAdminClient({
   initialSchools,
   initialAuditLogs,
   adminEmail,
-  sandboxMode,
 }: SuperAdminClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<NavTab>("schools");
@@ -425,9 +422,6 @@ export function SuperAdminClient({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-5">
-        {sandboxMode ? <SandboxBanner compact={false} className="hidden md:flex" /> : null}
-        {sandboxMode ? <SandboxBanner compact={true} className="flex md:hidden" /> : null}
-
         {/* Topbar */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-1">
@@ -435,15 +429,11 @@ export function SuperAdminClient({
               Manajemen Sekolah & Feature Flags
             </h1>
             <p className="text-xs text-secondary">
-              [LOGO SEKOLAH] • Super Admin ({adminEmail}) • Akses Lintas Tenant &
-              Log Audit Aktif
+              Super Admin ({adminEmail}) • Akses Lintas Tenant & Log Audit Aktif
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {sandboxMode ? (
-              <Badge variant="sandbox">MODE SANDBOX • DATA DEMO</Badge>
-            ) : null}
             <Button
               type="button"
               size="touch"
@@ -514,14 +504,14 @@ export function SuperAdminClient({
 
           <div className="flex flex-col gap-1 rounded-[16px] border border-default bg-surface p-4 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
             <span className="text-xs font-semibold text-secondary">
-              INTEGRASI SANDBOX AKTIF
+              INTEGRASI AKTIF
             </span>
             <span className="text-xl font-semibold text-brand-primary tabular-nums">
               WA ({summaryMetrics.waEnabled}) • Payment (
               {summaryMetrics.paymentEnabled})
             </span>
             <span className="text-xs text-secondary">
-              Mode sandbox Rp 0 • Semua perubahan dicatat di audit_logs
+              Total layanan aktif • Semua perubahan dicatat di audit_logs
             </span>
           </div>
         </section>

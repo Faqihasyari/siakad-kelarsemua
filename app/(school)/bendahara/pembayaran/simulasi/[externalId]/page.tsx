@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { requirePageRole } from "@/lib/auth";
-import { isSandboxIntegrationActive } from "@/lib/env";
 import { getSandboxPaymentSimulationDetail } from "@/lib/finance";
 import { SimulasiClient } from "./simulasi-client";
 
@@ -12,10 +11,7 @@ export default async function SandboxPaymentSimulationPage({
   const ctx = await requirePageRole(["treasurer"]);
   const { externalId } = await params;
 
-  const [tx, sandboxMode] = await Promise.all([
-    getSandboxPaymentSimulationDetail(ctx.schoolId!, externalId),
-    Promise.resolve(isSandboxIntegrationActive()),
-  ]);
+  const tx = await getSandboxPaymentSimulationDetail(ctx.schoolId!, externalId);
 
   if (!tx) {
     notFound();
@@ -23,8 +19,7 @@ export default async function SandboxPaymentSimulationPage({
 
   return (
     <SimulasiClient
-      schoolName={ctx.schoolName ?? "Sekolah Demo"}
-      sandboxMode={sandboxMode}
+      schoolName={ctx.schoolName ?? "Sekolah"}
       tx={{
         id: tx.id,
         externalId: tx.externalId,
