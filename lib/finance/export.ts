@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { escapeCsvCell, sanitizeSpreadsheetCell } from "@/lib/utils";
 import { type BendaharaDashboardData } from "./index";
 
 const INVOICE_STATUS_ID: Record<
@@ -45,12 +46,12 @@ export async function generateFinanceReportXlsx(
     const remaining =
       inv.status === "void" ? 0 : Math.max(0, inv.amount - inv.paidAmount);
     invoiceSheet.addRow({
-      invoiceNumber: inv.invoiceNumber,
-      nis: inv.studentNis,
-      studentName: inv.studentName,
-      className: inv.className,
-      feeTypeName: inv.feeTypeName,
-      periodMonth: inv.periodMonth ?? "-",
+      invoiceNumber: sanitizeSpreadsheetCell(inv.invoiceNumber),
+      nis: sanitizeSpreadsheetCell(inv.studentNis),
+      studentName: sanitizeSpreadsheetCell(inv.studentName),
+      className: sanitizeSpreadsheetCell(inv.className),
+      feeTypeName: sanitizeSpreadsheetCell(inv.feeTypeName),
+      periodMonth: sanitizeSpreadsheetCell(inv.periodMonth ?? "-"),
       amount: inv.amount,
       paidAmount: inv.paidAmount,
       remaining,
@@ -76,15 +77,15 @@ export async function generateFinanceReportXlsx(
   for (const pay of data.payments) {
     paymentSheet.addRow({
       paidAt: pay.paidAt.slice(0, 10),
-      invoiceNumber: pay.invoiceNumber,
-      nis: pay.studentNis,
-      studentName: pay.studentName,
-      className: pay.className,
-      feeTypeName: pay.feeTypeName,
+      invoiceNumber: sanitizeSpreadsheetCell(pay.invoiceNumber),
+      nis: sanitizeSpreadsheetCell(pay.studentNis),
+      studentName: sanitizeSpreadsheetCell(pay.studentName),
+      className: sanitizeSpreadsheetCell(pay.className),
+      feeTypeName: sanitizeSpreadsheetCell(pay.feeTypeName),
       amount: pay.amount,
       method: METHOD_ID[pay.paymentMethod],
-      recorder: pay.recorderName,
-      notes: pay.notes ?? "-",
+      recorder: sanitizeSpreadsheetCell(pay.recorderName),
+      notes: sanitizeSpreadsheetCell(pay.notes ?? "-"),
     });
   }
 
@@ -96,11 +97,6 @@ export async function generateFinanceReportXlsx(
  * Menghasilkan laporan ringkas tagihan & tunggakan format CSV UTF-8 dengan BOM.
  */
 export function generateFinanceReportCsv(data: BendaharaDashboardData): string {
-  const escape = (val: string | number) => {
-    const s = String(val);
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-
   const lines = [
     "No Invoice,NIS,Nama Siswa,Kelas,Jenis Biaya,Periode,Nominal,Terbayar,Sisa,Status",
   ];
@@ -110,16 +106,16 @@ export function generateFinanceReportCsv(data: BendaharaDashboardData): string {
       inv.status === "void" ? 0 : Math.max(0, inv.amount - inv.paidAmount);
     lines.push(
       [
-        escape(inv.invoiceNumber),
-        escape(inv.studentNis),
-        escape(inv.studentName),
-        escape(inv.className),
-        escape(inv.feeTypeName),
-        escape(inv.periodMonth ?? "-"),
+        escapeCsvCell(inv.invoiceNumber),
+        escapeCsvCell(inv.studentNis),
+        escapeCsvCell(inv.studentName),
+        escapeCsvCell(inv.className),
+        escapeCsvCell(inv.feeTypeName),
+        escapeCsvCell(inv.periodMonth ?? "-"),
         inv.amount,
         inv.paidAmount,
         remaining,
-        escape(INVOICE_STATUS_ID[inv.status]),
+        escapeCsvCell(INVOICE_STATUS_ID[inv.status]),
       ].join(",")
     );
   }

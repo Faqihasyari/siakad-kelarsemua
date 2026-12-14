@@ -449,11 +449,37 @@ export async function updateStaffForSchool(
   rawInput: unknown
 ) {
   const input = staffUpdateSchema.parse(rawInput);
-  return updateSchoolStaffProfile(schoolId, input.userId, actorUserId, {
-    name: input.name,
-    role: input.role,
-    isActive: input.isActive,
-  });
+  const updated = await updateSchoolStaffProfile(
+    schoolId,
+    input.userId,
+    actorUserId,
+    {
+      name: input.name,
+      role: input.role,
+      isActive: input.isActive,
+    }
+  );
+
+  // Sinkronkan app_metadata.role dan status blokir Auth agar proxy.ts & sesi selaras.
+  const supabaseAdmin = createSupabaseAdminClient();
+  await supabaseAdmin.auth.admin
+    .updateUserById(updated.authUserId, {
+      app_metadata: {
+        role: updated.role,
+        school_id: schoolId,
+      },
+      ban_duration: updated.isActive ? "none" : "876000h",
+    })
+    .catch(() => {});
+
+  return {
+    id: updated.id,
+    name: updated.name,
+    email: updated.email,
+    role: updated.role,
+    isActive: updated.isActive,
+    createdAt: updated.createdAt,
+  };
 }
 
 // =============================================================================

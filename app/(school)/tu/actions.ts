@@ -20,8 +20,11 @@ import {
   upsertStudentForSchool,
   upsertSubjectForSchool,
 } from "@/lib/tu";
-import { type ImportValidationResult } from "@/lib/tu/excel-import";
-import { importRowInputSchema } from "@/lib/tu/schemas";
+import {
+  isAllowedImportFileMeta,
+  type ImportValidationResult,
+} from "@/lib/tu/excel-import";
+import { importRowsBatchSchema } from "@/lib/tu/schemas";
 
 export interface TuActionResult {
   ok: boolean;
@@ -327,6 +330,14 @@ export async function previewStudentImportAction(
       };
     }
 
+    if (!isAllowedImportFileMeta(file.name, file.type)) {
+      return {
+        ok: false,
+        message: "Tipe file tidak valid. Unggah file Excel (.xlsx) atau CSV (.csv).",
+        preview: null,
+      };
+    }
+
     const buffer = await file.arrayBuffer();
     const preview = await previewStudentImportFileForSchool(
       ctx.schoolId,
@@ -353,7 +364,7 @@ export async function revalidateStudentImportAction(
 ): Promise<TuImportPreviewResult> {
   const ctx = await requireSchoolRole(["school_admin"]);
   try {
-    const parsed = z.array(importRowInputSchema).min(1).parse(rowsInput);
+    const parsed = importRowsBatchSchema.parse(rowsInput);
     const preview = await revalidateStudentImportRowsForSchool(
       ctx.schoolId,
       parsed
@@ -377,7 +388,7 @@ export async function commitStudentImportAction(
 ): Promise<TuActionResult> {
   const ctx = await requireSchoolRole(["school_admin"]);
   try {
-    const parsed = z.array(importRowInputSchema).min(1).parse(rowsInput);
+    const parsed = importRowsBatchSchema.parse(rowsInput);
     const res = await commitStudentImportRowsForSchool(ctx.schoolId, parsed);
     revalidatePath("/tu");
     return {

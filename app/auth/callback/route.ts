@@ -22,10 +22,7 @@ export async function GET(request: Request) {
 
   if (oauthError || !code) {
     const loginUrl = new URL("/login", requestUrl.origin);
-    loginUrl.searchParams.set(
-      "error",
-      "Login dengan Google dibatalkan atau gagal diproses."
-    );
+    loginUrl.searchParams.set("error", "oauth_failed");
     return NextResponse.redirect(loginUrl);
   }
 
@@ -34,10 +31,7 @@ export async function GET(request: Request) {
 
   if (error || !data.user) {
     const loginUrl = new URL("/login", requestUrl.origin);
-    loginUrl.searchParams.set(
-      "error",
-      "Sesi Google OAuth gagal diverifikasi. Silakan coba lagi."
-    );
+    loginUrl.searchParams.set("error", "oauth_unverified");
     return NextResponse.redirect(loginUrl);
   }
 

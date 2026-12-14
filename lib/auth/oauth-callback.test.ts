@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveOAuthLogin, type OAuthUserProfile } from "./oauth-callback";
+import {
+  LOGIN_ERROR_MESSAGES,
+  resolveLoginErrorMessage,
+  resolveOAuthLogin,
+  type OAuthUserProfile,
+} from "./oauth-callback";
 
 const schoolId = "11111111-1111-4111-8111-111111111111";
 
@@ -78,10 +83,7 @@ describe("Google OAuth Callback (Strict Invite-Only & Guard Langganan)", () => {
     assert.equal(signedOut, true);
     assert.equal(cleanedAuthId, "auth-stranger-1");
     assert.equal(result.outcome, "rejected");
-    assert.ok(result.redirectTo.startsWith("/login?error="));
-    assert.ok(
-      decodeURIComponent(result.redirectTo).includes("belum terdaftar")
-    );
+    assert.equal(result.redirectTo, "/login?error=google_unregistered");
   });
 
   it("menolak akun terdaftar yang berstatus nonaktif tanpa menghapus auth user berprofil", async () => {
@@ -105,7 +107,7 @@ describe("Google OAuth Callback (Strict Invite-Only & Guard Langganan)", () => {
     assert.equal(signedOut, true);
     assert.equal(cleanupCalled, false);
     assert.equal(result.outcome, "rejected");
-    assert.ok(decodeURIComponent(result.redirectTo).includes("nonaktif"));
+    assert.equal(result.redirectTo, "/login?error=account_inactive");
   });
 
   it("mengarahkan sekolah suspended atau expired ke /langganan-terblokir", async () => {
@@ -140,5 +142,22 @@ describe("Google OAuth Callback (Strict Invite-Only & Guard Langganan)", () => {
 
     assert.equal(result.outcome, "success");
     assert.equal(result.redirectTo, "/super-admin");
+  });
+
+  it("memetakan kode error /login secara ketat dan mengabaikan teks spoofing sembarang", () => {
+    assert.equal(
+      resolveLoginErrorMessage("google_unregistered"),
+      LOGIN_ERROR_MESSAGES.google_unregistered
+    );
+    assert.equal(
+      resolveLoginErrorMessage("account_inactive"),
+      LOGIN_ERROR_MESSAGES.account_inactive
+    );
+    assert.equal(
+      resolveLoginErrorMessage("Transfer ke rekening penipu sekarang"),
+      null
+    );
+    assert.equal(resolveLoginErrorMessage("<script>alert(1)</script>"), null);
+    assert.equal(resolveLoginErrorMessage(""), null);
   });
 });

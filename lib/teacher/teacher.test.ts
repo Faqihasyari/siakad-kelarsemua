@@ -273,5 +273,23 @@ describe("Unit Test Panel Guru (Zod, Template WA, Duplicate Check, RBAC, Ekspor)
     });
     assert.ok(csvGrades.includes("Matematika"));
     assert.ok(csvGrades.includes("Ahmad Fauzan"));
+
+    // Sanitasi formula injection pada ekspor nilai/absensi guru
+    sample.grades[0].title = "=HYPERLINK(\"http://evil.example\")";
+    sample.attendances[0].notes = "+1+1";
+    const sanitizedCsv = generateTeacherExportCsv({ type: "grades", data: sample });
+    assert.ok(sanitizedCsv.includes("'=HYPERLINK"));
+    const sanitizedXlsx = await generateTeacherExportXlsx({
+      type: "attendance",
+      data: sample,
+    });
+    const wbAtt = new ExcelJS.Workbook();
+    await wbAtt.xlsx.load(
+      sanitizedXlsx.buffer.slice(
+        sanitizedXlsx.byteOffset,
+        sanitizedXlsx.byteOffset + sanitizedXlsx.byteLength
+      ) as ArrayBuffer
+    );
+    assert.equal(wbAtt.worksheets[0].getRow(2).getCell(6).value, "'+1+1");
   });
 });

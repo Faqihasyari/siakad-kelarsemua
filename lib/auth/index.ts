@@ -15,7 +15,10 @@ export {
   type TenantResolutionDeps,
 } from "./tenant";
 export {
+  LOGIN_ERROR_MESSAGES,
+  resolveLoginErrorMessage,
   resolveOAuthLogin,
+  type LoginErrorCode,
   type OAuthSchoolAccess,
   type OAuthUserProfile,
   type ResolveOAuthLoginDeps,

@@ -14,6 +14,7 @@ import {
 } from "@/lib/finance";
 import {
   getSandboxWebhookSecret,
+  isPaymentSimulationAllowed,
   processPaymentWebhook,
   signMockPaymentWebhook,
 } from "@/lib/integrations/payment";
@@ -205,6 +206,12 @@ export async function simulateSandboxWebhookAction(input: {
   status: "paid" | "failed" | "expired";
 }): Promise<SimulateWebhookActionResult> {
   const ctx = await requireSchoolRole(["treasurer"]);
+  if (!isPaymentSimulationAllowed()) {
+    return {
+      ok: false,
+      message: "Konfirmasi pembayaran manual gateway dinonaktifkan pada mode production.",
+    };
+  }
   try {
     const parsedStatus = z.enum(["paid", "failed", "expired"]).parse(input.status);
     const tx = await getSandboxPaymentSimulationDetail(

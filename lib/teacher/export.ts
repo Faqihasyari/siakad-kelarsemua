@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { escapeCsvCell, sanitizeSpreadsheetCell } from "@/lib/utils";
 import { type TeacherWorkspaceData } from "./index";
 import { ASSESSMENT_LABEL_ID, ATTENDANCE_LABEL_ID } from "./schemas";
 
@@ -34,11 +35,11 @@ export async function generateTeacherExportXlsx(params: {
       const student = studentMap.get(att.studentId);
       sheet.addRow({
         date: att.date,
-        nis: student?.nis ?? "-",
-        studentName: student?.fullName ?? "-",
-        className: classMap.get(att.classId) ?? "-",
+        nis: sanitizeSpreadsheetCell(student?.nis ?? "-"),
+        studentName: sanitizeSpreadsheetCell(student?.fullName ?? "-"),
+        className: sanitizeSpreadsheetCell(classMap.get(att.classId) ?? "-"),
         status: ATTENDANCE_LABEL_ID[att.status],
-        notes: att.notes ?? "-",
+        notes: sanitizeSpreadsheetCell(att.notes ?? "-"),
       });
     }
   } else {
@@ -65,12 +66,12 @@ export async function generateTeacherExportXlsx(params: {
       sheet.addRow({
         assessedAt: g.assessedAt,
         semester: g.semester,
-        className: classMap.get(g.classId) ?? "-",
-        nis: g.studentNis,
-        studentName: g.studentName,
-        subject: g.subjectName,
+        className: sanitizeSpreadsheetCell(classMap.get(g.classId) ?? "-"),
+        nis: sanitizeSpreadsheetCell(g.studentNis),
+        studentName: sanitizeSpreadsheetCell(g.studentName),
+        subject: sanitizeSpreadsheetCell(g.subjectName),
         type: ASSESSMENT_LABEL_ID[g.assessmentType],
-        title: g.title,
+        title: sanitizeSpreadsheetCell(g.title),
         score: g.score,
         maxScore: g.maxScore,
       });
@@ -89,10 +90,6 @@ export function generateTeacherExportCsv(params: {
   data: TeacherWorkspaceData;
   classId?: string;
 }): string {
-  const escape = (val: string | number) => {
-    const s = String(val);
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const classMap = new Map(params.data.classes.map((c) => [c.id, c.name]));
   const studentMap = new Map(params.data.students.map((s) => [s.id, s]));
 
@@ -107,11 +104,11 @@ export function generateTeacherExportCsv(params: {
       lines.push(
         [
           att.date,
-          escape(student?.nis ?? "-"),
-          escape(student?.fullName ?? "-"),
-          escape(classMap.get(att.classId) ?? "-"),
-          escape(ATTENDANCE_LABEL_ID[att.status]),
-          escape(att.notes ?? "-"),
+          escapeCsvCell(student?.nis ?? "-"),
+          escapeCsvCell(student?.fullName ?? "-"),
+          escapeCsvCell(classMap.get(att.classId) ?? "-"),
+          escapeCsvCell(ATTENDANCE_LABEL_ID[att.status]),
+          escapeCsvCell(att.notes ?? "-"),
         ].join(",")
       );
     }
@@ -130,12 +127,12 @@ export function generateTeacherExportCsv(params: {
       [
         g.assessedAt,
         g.semester,
-        escape(classMap.get(g.classId) ?? "-"),
-        escape(g.studentNis),
-        escape(g.studentName),
-        escape(g.subjectName),
-        escape(ASSESSMENT_LABEL_ID[g.assessmentType]),
-        escape(g.title),
+        escapeCsvCell(classMap.get(g.classId) ?? "-"),
+        escapeCsvCell(g.studentNis),
+        escapeCsvCell(g.studentName),
+        escapeCsvCell(g.subjectName),
+        escapeCsvCell(ASSESSMENT_LABEL_ID[g.assessmentType]),
+        escapeCsvCell(g.title),
         g.score,
         g.maxScore,
       ].join(",")

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import {
   getDefaultHomeRoute,
   getTenantContext,
+  resolveLoginErrorMessage,
   SubscriptionBlockedError,
 } from "@/lib/auth";
 import { isSandboxIntegrationActive } from "@/lib/env";
@@ -23,10 +24,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const params = await searchParams;
-  const initialError =
-    typeof params.error === "string" && params.error.trim().length > 0
-      ? params.error.trim()
-      : null;
+  const initialError = resolveLoginErrorMessage(
+    typeof params.error === "string" ? params.error : null
+  );
 
   return (
     <LoginForm

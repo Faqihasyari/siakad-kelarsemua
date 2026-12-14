@@ -16,11 +16,22 @@ const mockWebhookPayloadSchema = z.object({
   paidAt: z.string().datetime().optional(),
 });
 
-const DEFAULT_SANDBOX_WEBHOOK_SECRET = "sandbox-webhook-default-secret";
+let ephemeralSandboxWebhookSecret: string | null = null;
 
-/** Mengembalikan secret webhook sandbox (memakai nilai fallback aman jika env kosong). */
+/** Mengembalikan secret webhook sandbox (acak per proses jika env kosong; tidak pernah statis di repo). */
 export function getSandboxWebhookSecret(): string {
-  return env.PAYMENT_SANDBOX_WEBHOOK_SECRET || DEFAULT_SANDBOX_WEBHOOK_SECRET;
+  if (env.PAYMENT_SANDBOX_WEBHOOK_SECRET) {
+    return env.PAYMENT_SANDBOX_WEBHOOK_SECRET;
+  }
+  ephemeralSandboxWebhookSecret ??= crypto.randomBytes(32).toString("hex");
+  return ephemeralSandboxWebhookSecret;
+}
+
+/** Menentukan apakah halaman & aksi simulasi pembayaran sandbox boleh dijalankan. */
+export function isPaymentSimulationAllowed(
+  mode: "sandbox" | "production" = env.PAYMENT_GATEWAY_MODE
+): boolean {
+  return mode !== "production";
 }
 
 /** Menghitung tanda tangan HMAC-SHA256 untuk payload webhook sandbox mock. */

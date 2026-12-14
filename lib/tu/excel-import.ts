@@ -1,6 +1,58 @@
 import ExcelJS from "exceljs";
 import { normalizeWaNumber } from "@/lib/integrations/whatsapp/utils";
+import { escapeCsvCell, sanitizeSpreadsheetCell } from "@/lib/utils";
 import { checkStudentQuota } from "./schemas";
+
+export const MAX_IMPORT_DATA_ROWS = 1000;
+const MAX_NON_EMPTY_ROWS = MAX_IMPORT_DATA_ROWS + 1;
+
+const XLSX_MIME_TYPES = new Set([
+  "",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/octet-stream",
+]);
+
+const CSV_MIME_TYPES = new Set([
+  "",
+  "text/csv",
+  "application/csv",
+  "application/vnd.ms-excel",
+  "text/plain",
+  "application/octet-stream",
+]);
+
+/** Memeriksa kecocokan ekstensi file upload terhadap MIME type dari browser. */
+export function isAllowedImportFileMeta(
+  fileName: string,
+  mimeType: string
+): boolean {
+  const lowerName = fileName.trim().toLowerCase();
+  const normalizedMime = mimeType.trim().toLowerCase().split(";")[0].trim();
+
+  if (lowerName.endsWith(".xlsx")) {
+    return XLSX_MIME_TYPES.has(normalizedMime);
+  }
+  if (lowerName.endsWith(".csv") || lowerName.endsWith(".txt")) {
+    return CSV_MIME_TYPES.has(normalizedMime);
+  }
+  return false;
+}
+
+/** Memverifikasi magic bytes ZIP (PK\x03\x04 / PK\x05\x06) sebelum parsing ExcelJS. */
+export function assertXlsxMagicBytes(buffer: ArrayBuffer): void {
+  const bytes = new Uint8Array(buffer.slice(0, 4));
+  const isZip =
+    bytes.length === 4 &&
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    ((bytes[2] === 0x03 && bytes[3] === 0x04) ||
+      (bytes[2] === 0x05 && bytes[3] === 0x06));
+  if (!isZip) {
+    throw new Error("Isi file tidak sesuai format Excel (.xlsx) yang valid.");
+  }
+}
 
 export interface RawImportStudentRow {
   rowNumber: number;
@@ -129,7 +181,14 @@ export function parseCsvMatrix(csvText: string): string[][] {
       }
     }
     cells.push(current.trim());
-    rows.push(cells);
+    if (cells.some((c) => c.length > 0)) {
+      if (rows.length >= MAX_NON_EMPTY_ROWS) {
+        throw new Error(
+          "Maksimal 1.000 baris per sekali import untuk menjaga stabilitas."
+        );
+      }
+      rows.push(cells);
+    }
   }
 
   return rows;
@@ -149,6 +208,7 @@ export async function parseStudentImportBuffer(
     const text = new TextDecoder("utf-8").decode(buffer);
     matrix = parseCsvMatrix(text);
   } else if (lower.endsWith(".xlsx")) {
+    assertXlsxMagicBytes(buffer);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
     const worksheet = workbook.worksheets[0];
@@ -163,6 +223,11 @@ export async function parseStudentImportBuffer(
         values.push(cellValueToString(row.getCell(col).value));
       }
       if (values.some((v) => v.length > 0)) {
+        if (matrix.length >= MAX_NON_EMPTY_ROWS) {
+          throw new Error(
+            "Maksimal 1.000 baris per sekali import untuk menjaga stabilitas."
+          );
+        }
         matrix.push(values);
       }
     });
@@ -350,14 +415,14 @@ export async function generateStudentTemplateXlsx(
   sheet.addRow({
     nis: "2026901",
     full_name: "Ahmad Fauzan (Contoh)",
-    class_name: sampleClassA,
+    class_name: sanitizeSpreadsheetCell(sampleClassA),
     parent_name: "Bapak Hendra",
     parent_wa_number: "081234567890",
   });
   sheet.addRow({
     nis: "2026902",
     full_name: "Siti Aisyah (Contoh)",
-    class_name: sampleClassB,
+    class_name: sanitizeSpreadsheetCell(sampleClassB),
     parent_name: "Ibu Rahma",
     parent_wa_number: "6281398765432",
   });
@@ -374,8 +439,8 @@ export async function generateStudentTemplateXlsx(
  * Menghasilkan templat CSV UTF-8 dengan BOM agar rapi saat dibuka di Microsoft Excel.
  */
 export function generateStudentTemplateCsv(classNames: string[]): string {
-  const sampleClassA = classNames[0] ?? "7A";
-  const sampleClassB = classNames[1] ?? sampleClassA;
+  const sampleClassA = escapeCsvCell(classNames[0] ?? "7A");
+  const sampleClassB = escapeCsvCell(classNames[1] ?? (classNames[0] ?? "7A"));
 
   const lines = [
     "nis,full_name,class_name,parent_name,parent_wa_number",

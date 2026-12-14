@@ -2,9 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   getPaymentGateway,
+  getSandboxWebhookSecret,
+  isPaymentSimulationAllowed,
   MockPaymentGateway,
   signMockPaymentWebhook,
 } from "./index";
+import { handlePaymentWebhookPost } from "./webhook-handler";
 
 describe("MockPaymentGateway", () => {
   it("membuat payment link sandbox lokal tanpa panggilan fetch eksternal", async () => {
@@ -63,5 +66,28 @@ describe("MockPaymentGateway", () => {
       () => gateway.verifyWebhook({ rawBody, signature: "wrong-signature" }),
       /Signature webhook tidak valid/
     );
+  });
+
+  it("menolak fallback secret statis, memblokir simulasi di mode production, dan menolak webhook > 64 KB (HTTP 413)", async () => {
+    const secret = getSandboxWebhookSecret();
+    assert.notEqual(secret, "sandbox-webhook-default-secret");
+    assert.ok(secret.length >= 16);
+
+    assert.equal(isPaymentSimulationAllowed("sandbox"), true);
+    assert.equal(isPaymentSimulationAllowed("production"), false);
+
+    const oversizedBody = JSON.stringify({
+      externalId: "SBX-BIG",
+      status: "paid",
+      amount: 1000,
+      pad: "x".repeat(70 * 1024),
+    });
+    const req = new Request("http://localhost:3000/api/webhooks/payment", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: oversizedBody,
+    });
+    const res = await handlePaymentWebhookPost(req);
+    assert.equal(res.status, 413);
   });
 });

@@ -39,8 +39,36 @@ export interface ResolveOAuthLoginResult {
   schoolId?: string | null;
 }
 
-function loginErrorRedirect(message: string): string {
-  return `/login?error=${encodeURIComponent(message)}`;
+export const LOGIN_ERROR_MESSAGES = {
+  oauth_failed: "Login dengan Google dibatalkan atau gagal diproses.",
+  oauth_unverified: "Sesi Google OAuth gagal diverifikasi. Silakan coba lagi.",
+  google_email_missing:
+    "Email akun Google tidak ditemukan. Silakan gunakan akun lain.",
+  google_unregistered:
+    "Akun Google ini belum terdaftar di sistem sekolah. Hubungi Admin TU.",
+  account_inactive:
+    "Akun Anda berstatus nonaktif. Hubungi Admin TU sekolah.",
+  invalid_super_admin: "Konfigurasi super_admin tidak valid.",
+  tenant_missing: "Akun belum terhubung dengan sekolah (tenant) mana pun.",
+  school_not_found: "Data sekolah (tenant) tidak ditemukan.",
+} as const;
+
+export type LoginErrorCode = keyof typeof LOGIN_ERROR_MESSAGES;
+
+/** Memetakan kode error URL `/login?error=...` ke pesan statis agar kebal content spoofing. */
+export function resolveLoginErrorMessage(
+  rawCode: string | null | undefined
+): string | null {
+  if (!rawCode) return null;
+  const trimmed = rawCode.trim();
+  if (Object.hasOwn(LOGIN_ERROR_MESSAGES, trimmed)) {
+    return LOGIN_ERROR_MESSAGES[trimmed as LoginErrorCode];
+  }
+  return null;
+}
+
+function loginErrorRedirect(code: LoginErrorCode): string {
+  return `/login?error=${code}`;
 }
 
 /**
@@ -57,9 +85,7 @@ export async function resolveOAuthLogin(
     await deps.signOut();
     return {
       outcome: "rejected",
-      redirectTo: loginErrorRedirect(
-        "Email akun Google tidak ditemukan. Silakan gunakan akun lain."
-      ),
+      redirectTo: loginErrorRedirect("google_email_missing"),
     };
   }
 
@@ -71,9 +97,7 @@ export async function resolveOAuthLogin(
     }
     return {
       outcome: "rejected",
-      redirectTo: loginErrorRedirect(
-        "Akun Google ini belum terdaftar di sistem sekolah. Hubungi Admin TU."
-      ),
+      redirectTo: loginErrorRedirect("google_unregistered"),
     };
   }
 
@@ -81,9 +105,7 @@ export async function resolveOAuthLogin(
     await deps.signOut();
     return {
       outcome: "rejected",
-      redirectTo: loginErrorRedirect(
-        "Akun Anda berstatus nonaktif. Hubungi Admin TU sekolah."
-      ),
+      redirectTo: loginErrorRedirect("account_inactive"),
     };
   }
 
@@ -102,7 +124,7 @@ export async function resolveOAuthLogin(
       await deps.signOut();
       return {
         outcome: "rejected",
-        redirectTo: loginErrorRedirect("Konfigurasi super_admin tidak valid."),
+        redirectTo: loginErrorRedirect("invalid_super_admin"),
       };
     }
 
@@ -118,9 +140,7 @@ export async function resolveOAuthLogin(
     await deps.signOut();
     return {
       outcome: "rejected",
-      redirectTo: loginErrorRedirect(
-        "Akun belum terhubung dengan sekolah (tenant) mana pun."
-      ),
+      redirectTo: loginErrorRedirect("tenant_missing"),
     };
   }
 
@@ -129,7 +149,7 @@ export async function resolveOAuthLogin(
     await deps.signOut();
     return {
       outcome: "rejected",
-      redirectTo: loginErrorRedirect("Data sekolah (tenant) tidak ditemukan."),
+      redirectTo: loginErrorRedirect("school_not_found"),
     };
   }
 

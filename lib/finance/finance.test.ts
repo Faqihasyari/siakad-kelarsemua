@@ -213,4 +213,68 @@ describe("Unit Test Keuangan Bendahara (Zod, State Machine, RBAC, Ekspor)", () =
     assert.ok(csv.includes("Ahmad Fauzan"));
     assert.ok(csv.includes("Cicilan"));
   });
+
+  it("menetralkan payload formula Excel (=, +, -, @) pada ekspor keuangan .xlsx dan .csv", async () => {
+    const formulaData: BendaharaDashboardData = {
+      schoolName: "SMP Uji",
+      onlinePaymentEnabled: false,
+      classes: [],
+      activeStudentCount: 1,
+      feeTypes: [],
+      invoices: [
+        {
+          id: "inv1",
+          invoiceNumber: "INV-001",
+          studentId: "s1",
+          studentNis: "2026001",
+          studentName: "=CMD|' /C calc'!A0",
+          classId: "c1",
+          className: "+SUM(1,2)",
+          feeTypeId: "f1",
+          feeTypeName: "@SUM(1,1)",
+          periodMonth: null,
+          dueDate: null,
+          amount: 100000,
+          paidAmount: 0,
+          status: "unpaid",
+          createdAt: "2026-12-01T00:00:00.000Z",
+          latestTransaction: null,
+        },
+      ],
+      payments: [
+        {
+          id: "p1",
+          invoiceId: "inv1",
+          invoiceNumber: "INV-001",
+          studentName: "=1+1",
+          studentNis: "2026001",
+          className: "7A",
+          feeTypeName: "SPP",
+          amount: 50000,
+          paymentMethod: "cash",
+          source: "manual",
+          paidAt: "2026-12-05T05:00:00.000Z",
+          recorderName: "Bendahara",
+          notes: "-1+1",
+        },
+      ],
+    };
+
+    const csv = generateFinanceReportCsv(formulaData);
+    assert.ok(csv.includes("'=CMD"));
+    assert.ok(csv.includes("'+SUM(1,2)"));
+    assert.ok(csv.includes("'@SUM(1,1)"));
+    assert.ok(csv.includes(",-,")); // Placeholder "-" tunggal tetap dipertahankan
+
+    const xlsxBytes = await generateFinanceReportXlsx(formulaData);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(
+      xlsxBytes.buffer.slice(
+        xlsxBytes.byteOffset,
+        xlsxBytes.byteOffset + xlsxBytes.byteLength
+      ) as ArrayBuffer
+    );
+    assert.equal(wb.worksheets[0].getRow(2).getCell(3).value, "'=CMD|' /C calc'!A0");
+    assert.equal(wb.worksheets[1].getRow(2).getCell(10).value, "'-1+1");
+  });
 });

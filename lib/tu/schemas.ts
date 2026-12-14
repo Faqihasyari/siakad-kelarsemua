@@ -101,13 +101,28 @@ export const studentUpsertSchema = z.object({
 });
 
 export const importRowInputSchema = z.object({
-  rowNumber: z.number().int().min(1),
-  nis: z.string().trim(),
-  fullName: z.string().trim(),
-  className: z.string().trim(),
-  parentName: z.string().trim().optional().default(""),
-  parentWaNumber: z.string().trim().optional().default(""),
+  rowNumber: z.number().int().min(1).max(10000),
+  nis: z.string().trim().max(30, "NIS maksimal 30 karakter."),
+  fullName: z.string().trim().max(120, "Nama lengkap siswa maksimal 120 karakter."),
+  className: z.string().trim().max(40, "Nama kelas maksimal 40 karakter."),
+  parentName: z
+    .string()
+    .trim()
+    .max(100, "Nama wali maksimal 100 karakter.")
+    .optional()
+    .default(""),
+  parentWaNumber: z
+    .string()
+    .trim()
+    .max(25, "Nomor WA maksimal 25 karakter.")
+    .optional()
+    .default(""),
 });
+
+export const importRowsBatchSchema = z
+  .array(importRowInputSchema)
+  .min(1, "Minimal 1 baris data harus dikirim.")
+  .max(1000, "Maksimal 1.000 baris per sekali import.");
 
 export const promoteStudentsSchema = z
   .object({

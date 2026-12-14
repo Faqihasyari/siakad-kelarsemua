@@ -177,6 +177,7 @@ export async function updateSchoolStaffProfile(
     where: { id: userId, schoolId },
     select: {
       id: true,
+      authUserId: true,
       name: true,
       email: true,
       role: true,

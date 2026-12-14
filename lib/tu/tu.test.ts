@@ -4,10 +4,11 @@ import ExcelJS from "exceljs";
 import {
   generateStudentTemplateCsv,
   generateStudentTemplateXlsx,
+  isAllowedImportFileMeta,
   parseStudentImportBuffer,
   validateStudentImportRows,
 } from "./excel-import";
-import { checkStudentQuota } from "./schemas";
+import { checkStudentQuota, importRowsBatchSchema } from "./schemas";
 
 describe("Unit Test Admin TU: Kuota & Import Excel/CSV", () => {
   it("menegakkan batas kuota max_students dengan akurat", () => {
@@ -99,5 +100,61 @@ describe("Unit Test Admin TU: Kuota & Import Excel/CSV", () => {
     });
     assert.equal(quotaValidation.validCount, 2);
     assert.equal(quotaValidation.quotaExceeded, true);
+  });
+
+  it("menolak file .xlsx dengan magic bytes palsu, MIME tidak valid, baris > 1000, dan membatasi importRowsBatchSchema", async () => {
+    const fakeXlsx = new TextEncoder().encode("<html>not an xlsx</html>")
+      .buffer as ArrayBuffer;
+    await assert.rejects(
+      () => parseStudentImportBuffer("palsu.xlsx", fakeXlsx),
+      /magic bytes|tidak sesuai format Excel/i
+    );
+
+    assert.equal(
+      isAllowedImportFileMeta(
+        "siswa.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      ),
+      true
+    );
+    assert.equal(isAllowedImportFileMeta("siswa.xlsx", "text/html"), false);
+    assert.equal(isAllowedImportFileMeta("siswa.exe", "application/octet-stream"), false);
+
+    // Uji batas 1.000 baris data di CSV (header + 1001 baris data harus ditolak saat parsing)
+    const header = "nis,full_name,class_name,parent_name,parent_wa_number";
+    const excessLines = [header];
+    for (let i = 1; i <= 1001; i += 1) {
+      excessLines.push(`2026${i},Siswa ${i},7A,Wali ${i},081234567890`);
+    }
+    const excessBuf = new TextEncoder().encode(excessLines.join("\n"))
+      .buffer as ArrayBuffer;
+    await assert.rejects(
+      () => parseStudentImportBuffer("kelebihan.csv", excessBuf),
+      /Maksimal 1\.000 baris/
+    );
+
+    // Sanitasi formula pada templat CSV
+    const dangerousCsv = generateStudentTemplateCsv(["=CMD|' /C calc'!A0"]);
+    assert.ok(dangerousCsv.includes("'=CMD"));
+
+    // Batas array & field pada importRowsBatchSchema
+    const tooManyRows = Array.from({ length: 1001 }, (_, idx) => ({
+      rowNumber: idx + 1,
+      nis: `NIS-${idx}`,
+      fullName: "Siswa Uji",
+      className: "7A",
+    }));
+    assert.equal(importRowsBatchSchema.safeParse(tooManyRows).success, false);
+    assert.equal(
+      importRowsBatchSchema.safeParse([
+        {
+          rowNumber: 1,
+          nis: "A".repeat(31),
+          fullName: "Siswa Uji",
+          className: "7A",
+        },
+      ]).success,
+      false
+    );
   });
 });

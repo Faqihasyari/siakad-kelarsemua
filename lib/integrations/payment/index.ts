@@ -102,6 +102,7 @@ export async function processPaymentWebhook(
 
 export {
   getSandboxWebhookSecret,
+  isPaymentSimulationAllowed,
   MockPaymentGateway,
   signMockPaymentWebhook,
 } from "./mock";

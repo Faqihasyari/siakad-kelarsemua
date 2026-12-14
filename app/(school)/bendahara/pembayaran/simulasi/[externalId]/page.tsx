@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requirePageRole } from "@/lib/auth";
 import { getSandboxPaymentSimulationDetail } from "@/lib/finance";
+import { isPaymentSimulationAllowed } from "@/lib/integrations/payment";
 import { SimulasiClient } from "./simulasi-client";
 
 export default async function SandboxPaymentSimulationPage({
@@ -8,6 +9,9 @@ export default async function SandboxPaymentSimulationPage({
 }: {
   params: Promise<{ externalId: string }>;
 }) {
+  if (!isPaymentSimulationAllowed()) {
+    notFound();
+  }
   const ctx = await requirePageRole(["treasurer"]);
   const { externalId } = await params;
 

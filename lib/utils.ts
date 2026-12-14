@@ -26,3 +26,28 @@ export function formatTanggalJakarta(date: Date | string): string {
     year: "numeric",
   }).format(value);
 }
+
+const SPREADSHEET_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+/**
+ * Menetralkan potensi CSV/Excel Formula Injection dengan prefix kutip tunggal,
+ * sambil mempertahankan angka murni dan placeholder tunggal "-".
+ */
+export function sanitizeSpreadsheetCell(
+  value: string | number | null | undefined
+): string | number {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return value;
+  if (value !== "-" && SPREADSHEET_FORMULA_PREFIX_RE.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+/** Mengamankan sel CSV dari formula injection dan membungkus karakter khusus RFC 4180. */
+export function escapeCsvCell(
+  value: string | number | null | undefined
+): string {
+  const safe = String(sanitizeSpreadsheetCell(value));
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
